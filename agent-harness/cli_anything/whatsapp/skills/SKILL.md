@@ -9,7 +9,7 @@ description: CLI harness for WhatsApp Web via Brave/OpenCLI; read chats, search,
 Use when user wants to interact with WhatsApp Web (chats, read, search, send) via CLI.
 
 ## Preconditions
-- Brave running and logged into web.whatsapp.com
+- Brave (stable/beta/dev/nightly) running, with Browser Bridge extension installed in that channel's profile and logged into web.whatsapp.com
 - OpenCLI 2.1.0 + Browser Bridge extension connected
 - CLI installed (`cli-anything-whatsapp` on PATH)
 

@@ -1,12 +1,12 @@
 # cli-anything-whatsapp
 
-CLI harness for WhatsApp Web via Brave Browser + OpenCLI 2.1.0.
+CLI harness for WhatsApp Web via Brave (stable/beta/dev/nightly) + OpenCLI 2.1.0.
 
 ## Architecture
 CLI-Anything harness -> Python service (`core/service.py`) -> Brave/OpenCLI backend (`utils/opencli_backend.py`, `core/brave.py`) + WhatsApp DOM adapter (`core/*.py`).
 
 ## Requirements
-- Brave Browser (running, logged into web.whatsapp.com)
+- Brave (stable/beta/dev/nightly) running, with Browser Bridge extension installed in that channel's profile and logged into web.whatsapp.com
 - OpenCLI 2.1.0 + Browser Bridge extension 1.0.28
 - Node.js >=20.18.1, Python 3.10+, `click>=8.1,<9.0`
 - uv (install/dev only; not runtime)

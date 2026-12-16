@@ -3,7 +3,7 @@
 CLI-Anything harness for WhatsApp Web in Brave via OpenCLI. Read chats, search, send/reply with confirmation. JSON output + REPL.
 
 ## Overview
-- Targets WhatsApp Web (`https://web.whatsapp.com`) in Brave only.
+- Targets WhatsApp Web (`https://web.whatsapp.com`) in Brave (stable/beta/dev/nightly channels; one channel reused if running).
 - Not generic Brave control; not WhatsApp Desktop/Firefox; unofficial automation (account risk).
 
 ## Features
@@ -13,7 +13,7 @@ CLI-Anything harness for WhatsApp Web in Brave via OpenCLI. Read chats, search, 
 - chats/unread; send/reply with `--confirm` guard; JSON output; REPL; UI-state polling/bind verification.
 
 ## Requirements
-- Brave Browser with logged-in WhatsApp Web session.
+- Brave (stable/beta/dev/nightly) with Browser Bridge extension installed in that channel's profile and a logged-in WhatsApp Web session.
 - OpenCLI 2.1.0 (`@jackwener/opencli`), Node.js >=20.18.1 (tested Node 26).
 - OpenCLI Browser Bridge extension in Brave (tested v1.0.28).
 - Python >=3.10 + `click>=8.1,<9.0`.

@@ -23,7 +23,19 @@ Port 9222 belongs to WhatsApp Desktop, unrelated to Brave/OpenCLI.
 - `OPENCLI_BIN` resolved on every call (not cached).
 - fnm walk bounded: depth 6, max 2000 entries.
 - rc!=0 preserves stdout/stderr in `OpenCLIError`; rc==0 with empty stdout raises `OpenCLIError`.
-- Brave binary resolution: env `BRAVE_BIN`/`BRAVE_BINARY` → existing configured path → PATH.
+- Brave binary resolution: multi-channel (stable → beta → dev → nightly); see next section.
 - `wake_bridge()` is public.
 - Errors use `_safe_host` (host/state only, no content/full URLs).
 - `_guard_origin` fail-closed on `_bound_url`; `_probe_mode` only for read-only status probe.
+
+## Brave channel discovery & process detection (Linux)
+
+Channel order: stable → beta → dev → nightly; canonical binaries `brave-browser[-beta|-dev|-nightly]` plus aliases `brave`, `brave-bin`, `brave-beta`, `brave-dev`, `brave-nightly`.
+
+Resolution: `BRAVE_BIN`/`BRAVE_BINARY` always wins → existing absolute configured path (`brave_binary`) → first PATH binary by channel order → configured-path fallback. `ensure` reuses any running channel (no second launch); multiple running tie-break by channel order. Browser Bridge extension + WhatsApp Web login are per-profile prerequisites for the channel actually used.
+
+Pitfalls:
+- `pgrep -x` matches `/proc/<pid>/comm`, truncated to 15 chars: `brave-browser-nightly` (21), `-beta` (18), `-dev` (16) never match. Parse `/proc/<pid>/cmdline` (split on a real NUL byte, not a literal `\x00`) and classify by exact `argv[0]` basename.
+- Use `comm` only when cmdline is empty/unreadable; map unique truncated prefixes `brave-browser-s/-b/-d/-n` to channels.
+- Exclude zombies (`State` `Z` in `/proc/<pid>/stat`); tolerate vanished PIDs/`OSError`. Match basenames exactly, never substring: `brave-browser` would misclassify `brave-browser-nightly`, and `brave-browser-nightly2` must not match.
+- Tests: `tests/test_brave_resolution.py` (precedence per channel), `tests/test_brave_channels.py` (fake `/proc` root parser, ensure launch/no-launch). `_default_process_check` delegates to `running_brave_channels`; `running_brave_channel` applies tie-break.
