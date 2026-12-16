@@ -7,6 +7,7 @@ from ..utils.diag import get_logger
 from ..utils.errors import PreconditionError
 from .common import CLEAN_NODE_JS, _norm, _titles_match, poll_until
 from .common import data as _data
+from .humanize import enter_text, is_humanize_enabled
 from .selectors import (
     ARCHIVED_ENTRY,
     CHAT_FRAME,
@@ -295,7 +296,7 @@ def _click_chat_row(backend: PageFacade, target_name, row_id):
         raise PreconditionError(f"Could not click chat '{target_name}' ({selector}): {e}. Make sure the chat is visible in the sidebar and retry.") from e
 
 
-def _search_open_chat(backend: PageFacade, name, timeout=None, interval=None, sleeper=None):
+def _search_open_chat(backend: PageFacade, name, timeout=None, interval=None, sleeper=None, humanize=None):
     import time
 
     from . import search as _search
@@ -315,7 +316,10 @@ def _search_open_chat(backend: PageFacade, name, timeout=None, interval=None, sl
         pre = _search._probe_global(backend)
     baseline = _search._names_fingerprint(pre.get("rows") or [])
     try:
-        backend.fill(selector, name)
+        if is_humanize_enabled(humanize):
+            enter_text(backend, name, selector=selector, sleeper=sleeper, humanize=True)
+        else:
+            backend.fill(selector, name)
     except Exception as e:
         get_logger().debug("swallowed exception: %s", type(e).__name__)
         raise PreconditionError(f"Could not enter text in the WhatsApp sidebar search input ({selector}): {e}.") from e
@@ -365,7 +369,7 @@ def _search_open_chat(backend: PageFacade, name, timeout=None, interval=None, sl
     return {"opened": True, "already_open": False, "chat": target_name, "verified": True}
 
 
-def open_chat(backend: PageFacade, name, exact=False):
+def open_chat(backend: PageFacade, name, exact=False, humanize=None, sleeper=None):
     detect_state(backend)
     chats = list_chats(backend, limit=200)
     target = _find_target(chats, name, exact=exact)
@@ -390,4 +394,4 @@ def open_chat(backend: PageFacade, name, exact=False):
             "verified": True,
         }
     # Fallback: use WhatsApp's real global sidebar search.
-    return _search_open_chat(backend, name)
+    return _search_open_chat(backend, name, humanize=humanize, sleeper=sleeper)

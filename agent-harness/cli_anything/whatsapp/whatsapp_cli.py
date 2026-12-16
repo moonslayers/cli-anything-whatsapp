@@ -13,6 +13,7 @@ from cli_anything.whatsapp.utils.output import json_envelope, print_table
 from cli_anything.whatsapp.utils.repl_skin import ReplSkin
 
 _repl_mode_global = False
+_repl_humanize_override = None
 
 
 def _ctx():
@@ -33,7 +34,8 @@ def get_service():
     st = _state()
     if st is not None:
         if st.get("service") is None:
-            st["service"] = WhatsAppService()
+            humanize = st.get("humanize", None)
+            st["service"] = WhatsAppService(humanize=humanize)
         return st["service"]
     return WhatsAppService()
 
@@ -131,17 +133,27 @@ class _JsonAwareGroup(click.Group):
 
 @click.group(cls=_JsonAwareGroup, invoke_without_command=True)
 @click.option("--json", "use_json", is_flag=True, help="Output as JSON")
+@click.option("--no-humanize", "no_humanize", is_flag=True, help="Disable humanized typing delays.")
 @click.option("--version", is_flag=True, help="Show version")
 @click.pass_context
-def cli(ctx, use_json, version):
+def cli(ctx, use_json, no_humanize, version):
+    global _repl_humanize_override
     ctx.ensure_object(dict)
     ctx.obj["json"] = use_json
+    if no_humanize:
+        humanize = False
+    elif _repl_mode_global:
+        humanize = _repl_humanize_override
+    else:
+        humanize = None
+    ctx.obj["humanize"] = humanize
     ctx.obj["service"] = None
     ctx.obj["repl_mode"] = _repl_mode_global
     if version:
         click.echo(__version__)
         ctx.exit()
     if ctx.invoked_subcommand is None and not ctx.obj["repl_mode"] and "--help" not in sys.argv:
+        _repl_humanize_override = False if no_humanize else None
         repl()
 
 
@@ -178,6 +190,8 @@ def repl():
         except Exception as e:
             click.echo(f"Error: {e}", err=True)
     skin.print_goodbye()
+    global _repl_humanize_override
+    _repl_humanize_override = None
     _repl_mode_global = False
 
 

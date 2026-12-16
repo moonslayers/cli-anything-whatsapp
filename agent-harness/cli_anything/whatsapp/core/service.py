@@ -17,9 +17,10 @@ class WhatsAppService:
     transport backend.
     """
 
-    def __init__(self, backend: Optional[OpenCLIBackend] = None, brave: Optional[BraveManager] = None):
+    def __init__(self, backend: Optional[OpenCLIBackend] = None, brave: Optional[BraveManager] = None, humanize: Optional[bool] = None):
         self.backend = backend or OpenCLIBackend()
         self.brave = brave or BraveManager(self.backend)
+        self.humanize = humanize
         self._bound = False
         self._discovery: Optional[DiscoveryResult] = None
 
@@ -139,23 +140,24 @@ class WhatsAppService:
     def read(self, chat, limit=20):
         self._validate_limit(limit)
         self._ensure_bound()
-        opened = chat_list.open_chat(self.brave, chat)
+        opened = chat_list.open_chat(self.brave, chat, humanize=self.humanize, sleeper=self.brave.sleeper)
         return messages.read_messages(self.brave, limit=limit, chat_name=opened.get("chat") or chat)
 
     def search(self, query, chat=None, limit=None, keep=False):
         self._validate_limit(limit)
         self._ensure_bound()
         if chat:
-            opened = chat_list.open_chat(self.brave, chat)
+            opened = chat_list.open_chat(self.brave, chat, humanize=self.humanize, sleeper=self.brave.sleeper)
             res = search.search_in_chat(
                 self.brave,
                 query,
                 chat_name=opened.get("chat") or chat,
                 keep=keep,
                 sleeper=self.brave.sleeper,
+                humanize=self.humanize,
             )
         else:
-            res = search.search_global(self.brave, query, keep=keep, sleeper=self.brave.sleeper)
+            res = search.search_global(self.brave, query, keep=keep, sleeper=self.brave.sleeper, humanize=self.humanize)
         if limit is not None:
             res = res[:limit]
         return res
@@ -168,7 +170,7 @@ class WhatsAppService:
         if not confirm:
             raise ActionRefusedError("Send requires --confirm. Preview only.")
         self._ensure_bound()
-        return actions.send_message(self.brave, chat, message, confirm=True)
+        return actions.send_message(self.brave, chat, message, confirm=True, humanize=self.humanize)
 
     def preview(self, chat, message):
         return {"sent": False, "confirmation_required": True, "chat": chat, "message": message}

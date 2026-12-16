@@ -14,6 +14,7 @@ from ..utils.errors import PreconditionError
 from .chat_list import active_chat_title, detect_state
 from .common import CLEAN_NODE_JS, _titles_match, poll_until
 from .common import data as _data
+from .humanize import enter_text, is_humanize_enabled
 from .selectors import (
     CHAT_FRAME_PRIMARY_DETAIL,
     CONVERSATION_HEADER_SEARCH,
@@ -382,7 +383,7 @@ def _clear_global_search(backend: PageFacade, selector):
         raise PreconditionError("Could not clear the WhatsApp search input; the sidebar may still be filtered. Press Escape in the WhatsApp search box and retry." + detail)
 
 
-def search_global(backend: PageFacade, query, keep=False, timeout=None, interval=None, sleeper=time.sleep):
+def search_global(backend: PageFacade, query, keep=False, timeout=None, interval=None, sleeper=time.sleep, humanize=None):
     """Search all chats/contacts/messages through WhatsApp's sidebar search."""
     query = normalize_query(query)
     detect_state(backend)
@@ -398,7 +399,10 @@ def search_global(backend: PageFacade, query, keep=False, timeout=None, interval
         pre = _probe_global(backend)
     baseline = _names_fingerprint(pre.get("rows") or [])
     try:
-        backend.fill(selector, query)
+        if is_humanize_enabled(humanize):
+            enter_text(backend, query, selector=selector, sleeper=sleeper, humanize=True)
+        else:
+            backend.fill(selector, query)
     except Exception as e:
         get_logger().debug("swallowed exception: %s", type(e).__name__)
         raise PreconditionError(f"Could not enter text in the WhatsApp sidebar search input ({selector}): {e}. Make sure WhatsApp Web is open and the sidebar is visible, then retry.") from e
@@ -483,7 +487,7 @@ def _close_in_chat_search(backend: PageFacade, timeout, interval, sleeper):
     poll_until(lambda: _probe_drawer(backend), lambda p: not bool(p.get("input")), timeout=timeout, interval=interval, sleeper=sleeper, error_factory=error_factory)
 
 
-def search_in_chat(backend: PageFacade, query, chat_name=None, keep=False, timeout=None, interval=None, sleeper=time.sleep):
+def search_in_chat(backend: PageFacade, query, chat_name=None, keep=False, timeout=None, interval=None, sleeper=time.sleep, humanize=None):
     """Search inside the open conversation through WhatsApp's in-chat search."""
     query = normalize_query(query)
     detect_state(backend)
@@ -507,7 +511,10 @@ def search_in_chat(backend: PageFacade, query, chat_name=None, keep=False, timeo
             pass
         raise
     try:
-        backend.fill(IN_CHAT_SEARCH_INPUT, query)
+        if is_humanize_enabled(humanize):
+            enter_text(backend, query, selector=IN_CHAT_SEARCH_INPUT, sleeper=sleeper, humanize=True)
+        else:
+            backend.fill(IN_CHAT_SEARCH_INPUT, query)
         snap = _wait_in_chat_results(backend, query, timeout, interval, sleeper)
     except Exception as e:
         get_logger().debug("swallowed exception: %s", type(e).__name__)

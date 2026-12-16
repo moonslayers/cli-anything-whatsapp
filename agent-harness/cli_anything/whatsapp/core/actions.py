@@ -7,11 +7,12 @@ from ..utils.diag import get_logger
 from ..utils.errors import ActionRefusedError, PreconditionError, WhatsAppError
 from .common import data as _data
 from .common import poll_until
+from .humanize import enter_text, final_enter_pause, is_humanize_enabled
 from .selectors import COMPOSER, SEND_BTN
 from .types import PageFacade
 
 
-def send_message(backend: PageFacade, chat, text, confirm=False):
+def send_message(backend: PageFacade, chat, text, confirm=False, humanize=None):
     """Send ``text`` to ``chat``. Requires ``confirm=True``; otherwise refuses.
 
     Verifies the composer is cleared after sending; raises PreconditionError if
@@ -23,16 +24,23 @@ def send_message(backend: PageFacade, chat, text, confirm=False):
         raise WhatsAppError("Message must not be empty.")
     from .chat_list import open_chat
 
-    result = open_chat(backend, chat)
+    result = open_chat(backend, chat, humanize=humanize, sleeper=getattr(backend, "sleeper", None))
     verified_chat = (result or {}).get("chat", chat)
     # focus composer
     backend.evaluate("(() => { const c=document.querySelector(" + json.dumps(COMPOSER) + "); if(c) c.focus(); })()")
-    # enter text preserving newlines via fill then type fallback
-    try:
-        backend.fill(COMPOSER, text)
-    except Exception as e:
-        get_logger().debug("swallowed exception: %s", type(e).__name__)
-        backend.type_text(text)
+    # enter text
+    if is_humanize_enabled(humanize):
+        enter_text(backend, text, selector=COMPOSER, sleeper=getattr(backend, "sleeper", None), humanize=True)
+        sl = getattr(backend, "sleeper", None)
+        sleeper = sl if callable(sl) else time.sleep
+        sleeper(final_enter_pause())
+    else:
+        # legacy exact
+        try:
+            backend.fill(COMPOSER, text)
+        except Exception as e:
+            get_logger().debug("swallowed exception: %s", type(e).__name__)
+            backend.type_text(text)
     # send
     try:
         backend.keys("Enter")
