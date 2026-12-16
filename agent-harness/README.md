@@ -56,7 +56,10 @@ REPL: run with no subcommand.
 - send/reply require --confirm; preview otherwise.
 
 ## Security/privacy
-Unofficial WhatsApp Web automation. Read-only by default. No messages sent without --confirm. Do not log/store private chat content. Risk of account restrictions.
+Unofficial WhatsApp Web automation. Read-only by default. No messages sent without --confirm. Do not log/store private chat content. Risk of account restrictions. 0 risk is not guaranteed.
+
+## Humanized typing
+Active by default. Humanizes message bodies and search/open_chat queries: base 25-90 ms per typing unit (grapheme cluster), extra 30-120 ms for spaces and 80-220 ms for punctuation, occasional 120-300 ms micro-pauses (~5%), plus a final 100-400 ms pause before Enter; duration scales with length. Newlines are typed as real Shift+Enter line breaks, emoji/ZWJ/flags as single clusters, tabs as their own unit; cleanup operations are instant. If humanized typing fails mid-way, a visible WARNING is printed to stderr (exception type only, never text/content), the target is cleared with an instant `fill("")` and the full text is inserted instantly as a one-off degradation; if clearing or insertion fails the command errors instead of sending duplicated/corrupt text. Disable via global flag `--no-humanize` before the subcommand or `CLI_ANYTHING_WHATSAPP_HUMANIZE` set to `0`/`false`/`no`/`off`. Precedence: flag > env > default. Reduces behavioral signals but does not eliminate ban risk.
 
 ## Troubleshooting
 - Extension wake-up: first call may retry; bridge unavailable -> ensure extension installed/connected.
@@ -76,7 +79,7 @@ Tests live under `tests/` plus `cli_anything/whatsapp/tests/`. Run unit suite:
 ```
 uv run --with click --with pytest pytest tests/ -q --ignore=tests/test_full_e2e.py
 ```
-Expected: all unit tests pass (suite ~170 tests, excluding opt-in E2E). Opt-in read-only E2E:
+Expected: all unit tests pass (suite 235 tests, excluding opt-in E2E). Opt-in read-only E2E:
 ```
 CLI_ANYTHING_WHATSAPP_E2E=1 uv run --with click --with pytest pytest tests/test_full_e2e.py -q
 ```

@@ -3,12 +3,12 @@
 ## Project snapshot
 - `cli-anything-whatsapp`: Python Click CLI + REPL for WhatsApp Web in Brave via OpenCLI 2.1.0 + Browser Bridge extension. Not generic browser automation; WhatsApp Desktop/port 9222 is unrelated.
 - Package root is `agent-harness/` (setuptools `setup.py` only; no pyproject/CI, but ruff config exists at `agent-harness/ruff.toml`: target py310, line-length 200, rules E/F/I). Entrypoint: `cli-anything-whatsapp=cli_anything.whatsapp.whatsapp_cli:main`; running with no subcommand enters the REPL (same for `python -m cli_anything.whatsapp`).
-- Layering (do not bypass): `whatsapp_cli.py` -> `core/service.py` (`WhatsAppService`, lazy bind) -> `core/brave.py` (`BraveManager` page facade + discovery/bind) + DOM adapters `core/{chat_list,messages,search,actions,selectors}.py` -> `utils/opencli_backend.py` (subprocess transport only). Shared primitives in `core/common.py`; typed contracts (`PageFacade` Protocol + raw TypedDicts) in `core/types.py`; optional diagnostic logging to stderr in `utils/diag.py`. DOM adapters receive the `BraveManager` page facade, never the raw backend.
+- Layering (do not bypass): `whatsapp_cli.py` -> `core/service.py` (`WhatsAppService`, lazy bind) -> `core/brave.py` (`BraveManager` page facade + discovery/bind) + DOM adapters `core/{chat_list,messages,search,actions,selectors}.py` -> `utils/opencli_backend.py` (subprocess transport only). Shared primitives in `core/common.py`; typed contracts (`PageFacade` Protocol + raw TypedDicts) in `core/types.py`; optional diagnostic logging to stderr in `utils/diag.py`; humanized typing in `core/humanize.py` (active by default; override via `--no-humanize`/env). DOM adapters receive the `BraveManager` page facade, never the raw backend.
 - Global `--json` must come before the subcommand. Output is an `{ok, data|error}` envelope from `utils/output.py`.
 
 ## Commands (run from `agent-harness/`)
 - Unit tests (mocked, no browser needed):
-  `uv run --with click --with pytest pytest tests/ -q --ignore=tests/test_full_e2e.py` (currently 167 passed)
+  `uv run --with click --with pytest pytest tests/ -q --ignore=tests/test_full_e2e.py` (currently 235 passed)
 - Ruff (from `agent-harness/`): `uv run --with ruff ruff check cli_anything tests setup.py` and `uv run --with ruff ruff format --check cli_anything tests`.
 - Focused test: append `tests/test_search.py::test_name` to the pytest invocation.
 - `test_scaffold.py` is duplicated at `cli_anything/whatsapp/tests/test_scaffold.py`; that copy is not collected by the command above.

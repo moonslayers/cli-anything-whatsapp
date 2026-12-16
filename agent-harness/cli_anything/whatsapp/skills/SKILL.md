@@ -47,7 +47,7 @@ Add `--json` before the subcommand for structured output; parse `data` field.
 send/reply require `--confirm`; otherwise preview only. Never send without explicit user consent.
 
 ## Scope/security
-Only web.whatsapp.com origin. Read-only by default. No media/attachments/audio. Unofficial automation risk.
+Only web.whatsapp.com origin. Read-only by default. No media/attachments/audio. Unofficial automation risk (0 risk not guaranteed). Humanized typing is ON by default: base 25-90ms per typing unit (grapheme cluster), extra 30-120ms for spaces and 80-220ms for punctuation, occasional 120-300ms micro-pauses (~5%), plus a final 100-400ms pause before Enter; scales with length. Newlines use real Shift+Enter, emoji/ZWJ/flags are single clusters, tabs their own unit; instant for cleanup. If humanized typing fails mid-way, a visible stderr WARNING (exception type only, no content) is printed, the target is cleared with `fill("")` and full text inserted instantly (one-off degradation; if clearing/inserting fails the command errors). Disable with global `--no-humanize` before subcommand or `CLI_ANYTHING_WHATSAPP_HUMANIZE` set to `0`/`false`/`no`/`off` (flag > env > default). Reduces behavioral signals but does not eliminate ban risk.
 
 ## Troubleshooting
 - Bridge unavailable: retry; check extension.
