@@ -1,0 +1,12 @@
+target-version = "py310"
+line-length = 200
+exclude = ["__pycache__", "*.egg-info", "build", "dist"]
+
+[lint]
+select = ["E", "F", "I"]
+
+[lint.per-file-ignores]
+"tests/*" = ["E501"]
+
+[lint.isort]
+known-first-party = ["cli_anything"]
