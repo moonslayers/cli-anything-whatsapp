@@ -2,7 +2,7 @@
 
 Search uses real sidebar/in-chat search UI inputs, not DOM filtering. WhatsApp controls matching. Result types: chat / message / contact. Sidebar virtualized → not all results rendered; limits apply.
 
-Typing/polling: type into search input, poll for results with bounded timeout; stuck spinner → actionable timeout.
+Typing/polling: query is typed humanized by default via `enter_text` (see `humanized-typing.md`); cleanups/baseline/`Escape` stay instant; poll for results with bounded timeout; stuck spinner → actionable timeout.
 
 `--keep` leaves UI open; default clears after search. `clear-search` clears sidebar input and closes in-chat drawer idempotently, preserving conversation/composer.
 

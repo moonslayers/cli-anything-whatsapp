@@ -4,7 +4,7 @@ On KDE Wayland, `windows.getAll.focused` can stay false even after a focus reque
 
 Tab activation: set active tab via `tabs.update '[id,{"active":true}]'` and focus window via `windows.update '[id,{"focused":true}]'`, then verify.
 
-Input: real CDP click/typing works for React/WhatsApp; JS `.click()` or setting values does not. Always use CDP-level input.
+Input: real CDP click/typing works for React/WhatsApp; JS `.click()` or setting values does not (React/WhatsApp ignores both). Always use CDP-level input. OpenCLI browser exposes high-level `type`/`fill`/`keys` subcommands. There is no raw CDP key dispatch and no per-character delay option in OpenCLI, so per-unit humanized typing is implemented as repeated `type` calls from the application layer. `keys` accepts keys/chords (e.g. `Control+a`, `Shift+Enter`).
 
 UI states need bounded polling: loading / QR / ready / unknown. Stuck spinner yields actionable timeout, not hang.
 
