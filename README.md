@@ -2,6 +2,10 @@
 
 CLI-Anything harness for WhatsApp Web in Brave via OpenCLI. Read chats, search, send/reply with confirmation. JSON output + REPL.
 
+![cli-anything-whatsapp demo](docs/demo.gif)
+
+> Demo recorded with fictional data through a fake service wrapper (`docs/demo/`); no real chats are shown.
+
 ## Overview
 - Targets WhatsApp Web (`https://web.whatsapp.com`) in Brave (stable/beta/dev/nightly channels; one channel reused if running).
 - Not generic Brave control; not WhatsApp Desktop/Firefox; unofficial automation (account risk).
