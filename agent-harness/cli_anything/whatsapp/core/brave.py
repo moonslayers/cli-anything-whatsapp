@@ -13,6 +13,7 @@ All page operations are scoped to the verified WhatsApp session.
 
 import json
 import os
+import shutil
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -25,6 +26,16 @@ from cli_anything.whatsapp.utils.errors import PreconditionError, WhatsAppError
 WHATSAPP_HOST = "web.whatsapp.com"
 WHATSAPP_URL = "https://web.whatsapp.com/"
 DEFAULT_SESSION = "whatsapp-cli"
+
+# Brave release channels in priority order (stable -> beta -> dev -> nightly).
+BRAVE_CHANNELS = [
+    ("stable", ["brave", "brave-browser", "brave-bin", "brave-browser-stable"]),
+    ("beta", ["brave-browser-beta", "brave-beta"]),
+    ("dev", ["brave-browser-dev", "brave-dev"]),
+    ("nightly", ["brave-browser-nightly", "brave-nightly"]),
+]
+BRAVE_CHANNEL_ORDER = [name for name, _ in BRAVE_CHANNELS]
+BRAVE_CHANNEL_CANDIDATES = {name: list(cands) for name, cands in BRAVE_CHANNELS}
 
 
 @dataclass
@@ -77,32 +88,104 @@ class BraveManager:
         self.default_wait_seconds = default_wait_seconds
         self._bound_url: Optional[str] = None
 
-    def _default_process_check(self) -> bool:
+    # comm is truncated to 15 chars by the kernel; map the unique prefixes.
+    _COMM_TRUNCATED = {
+        "brave-browser-s": "stable",
+        "brave-browser-b": "beta",
+        "brave-browser-d": "dev",
+        "brave-browser-n": "nightly",
+    }
+
+    def _is_zombie(self, base: str) -> bool:
         try:
-            r = subprocess.run(["pgrep", "-x", "brave"], capture_output=True, text=True)
-            if r.returncode == 0:
-                return True
-            r = subprocess.run(
-                ["pgrep", "-f", "brave-browser|/brave/brave|brave-bin/brave"],
-                capture_output=True,
-                text=True,
-            )
-            return r.returncode == 0
-        except Exception as e:
-            get_logger().debug("brave process check failed: %s", type(e).__name__)
+            with open(base + "/stat", "r", encoding="utf-8", errors="replace") as f:
+                stat = f.read()
+        except OSError:
             return False
+        idx = stat.rfind(")")
+        if idx == -1:
+            return False
+        parts = stat[idx + 1 :].split()
+        return bool(parts) and parts[0] == "Z"
+
+    def _running_process_executables(self, proc_root: str = "/proc") -> list:
+        """Return executable identifiers for running processes.
+
+        Prefer the non-truncated basename of argv[0] from cmdline. Fall back to
+        comm (with 15-char truncation mapping) only when cmdline is empty or
+        unreadable. Zombies are ignored. Missing PIDs are tolerated.
+        """
+        names = []
+        try:
+            pid_dirs = os.listdir(proc_root)
+        except OSError as e:
+            get_logger().debug("process scan failed: %s", type(e).__name__)
+            return names
+        for pid_dir in pid_dirs:
+            if not pid_dir.isdigit():
+                continue
+            base = os.path.join(proc_root, pid_dir)
+            if self._is_zombie(base):
+                continue
+            added = False
+            try:
+                with open(os.path.join(base, "cmdline"), "rb") as f:
+                    data = f.read()
+                if data:
+                    argv0 = data.split(b"\x00", 1)[0]
+                    if argv0:
+                        names.append(os.path.basename(argv0.decode("utf-8", "replace")))
+                        added = True
+            except OSError:
+                pass
+            if not added:
+                try:
+                    with open(os.path.join(base, "comm"), "r", encoding="utf-8", errors="replace") as f:
+                        comm = f.read().strip()
+                except OSError:
+                    comm = ""
+                if comm:
+                    if comm in self._COMM_TRUNCATED:
+                        # map truncated comm back to a canonical candidate name
+                        names.append(
+                            {
+                                "stable": "brave-browser-stable",
+                                "beta": "brave-browser-beta",
+                                "dev": "brave-browser-dev",
+                                "nightly": "brave-browser-nightly",
+                            }[self._COMM_TRUNCATED[comm]]
+                        )
+                    else:
+                        names.append(comm)
+        return names
+
+    def running_brave_channels(self) -> list:
+        """Return running Brave channels in priority order (stable->...->nightly)."""
+        execs = set(self._running_process_executables())
+        running = set()
+        for channel, cands in BRAVE_CHANNELS:
+            if any(cand in execs for cand in cands):
+                running.add(channel)
+        return [c for c in BRAVE_CHANNEL_ORDER if c in running]
+
+    def running_brave_channel(self) -> Optional[str]:
+        channels = self.running_brave_channels()
+        return channels[0] if channels else None
+
+    def _default_process_check(self) -> bool:
+        return bool(self.running_brave_channels())
 
     def _resolve_brave_binary(self) -> str:
-        import shutil
-
         env = os.environ.get("BRAVE_BIN") or os.environ.get("BRAVE_BINARY")
         if env:
             return env
         if self.brave_binary and os.path.isabs(self.brave_binary) and os.path.exists(self.brave_binary):
             return self.brave_binary
-        found = shutil.which("brave") or shutil.which("brave-browser") or shutil.which("brave-bin")
-        if found:
-            return found
+        for channel in BRAVE_CHANNEL_ORDER:
+            for cand in BRAVE_CHANNEL_CANDIDATES[channel]:
+                found = shutil.which(cand)
+                if found:
+                    return found
         if self.brave_binary:
             return self.brave_binary
         raise BraveError("Brave binary not found; set BRAVE_BIN or install Brave.")
