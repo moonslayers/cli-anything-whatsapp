@@ -101,6 +101,8 @@ class FakeSearchBackend:
             if self.drawer_opens:
                 self.drawer_open = True
             return
+        if selector in (GLOBAL_SEARCH_INPUT, IN_CHAT_SEARCH_INPUT):
+            return
         if selector.startswith('[data-testid="drawer-right"] button'):
             if self.drawer_open:
                 self.drawer_open = False
@@ -115,6 +117,16 @@ class FakeSearchBackend:
             self.global_value = value
         elif selector == IN_CHAT_SEARCH_INPUT:
             self.in_chat_value = value
+
+    def type_text(self, value):
+        self.calls.append(("type_text", value))
+        if GLOBAL_SEARCH_INPUT in [c[1] for c in self.calls if c[0] == "click"] or True:
+            pass
+        # echo to whichever input is "active": prefer global if no drawer
+        if self.drawer_open:
+            self.in_chat_value = (self.in_chat_value or "") + value
+        else:
+            self.global_value = (self.global_value or "") + value
 
     def keys(self, key):
         self.calls.append(("keys", key))
@@ -149,7 +161,7 @@ def test_global_search_uses_sidebar_input_and_parses_all_result_kinds():
             {"kind": "contact", "chat": "Carol", "snippet": ""},
         ]
     )
-    res = _run(search.search_global, b, "zzz")
+    res = _run(search.search_global, b, "zzz", humanize=False)
     assert [r["type"] for r in res] == ["chat", "message", "contact"]
     assert res[0] == {"chat": "Alice", "snippet": "hi", "type": "chat"}
     assert res[1] == {
@@ -166,7 +178,7 @@ def test_global_search_uses_sidebar_input_and_parses_all_result_kinds():
 
 def test_global_search_no_results_returns_empty_and_clears():
     b = FakeSearchBackend(global_no_results=True)
-    res = _run(search.search_global, b, "nothing-matches")
+    res = _run(search.search_global, b, "nothing-matches", humanize=False)
     assert res == []
     assert b.fills()[0][2] == "nothing-matches"
     assert b.fills()[-1] == ("fill", GLOBAL_SEARCH_INPUT, "")
@@ -219,13 +231,13 @@ def test_global_search_clear_failure_is_actionable():
 def test_global_search_special_characters_are_passed_to_input():
     query = 'he said "hi" 👋'
     b = FakeSearchBackend(global_rows=[{"kind": "header"}])
-    _run(search.search_global, b, query)
+    _run(search.search_global, b, query, humanize=False)
     assert b.fills()[0] == ("fill", GLOBAL_SEARCH_INPUT, query)
 
 
 def test_global_search_normalizes_newlines_and_tabs():
     b = FakeSearchBackend(global_rows=[{"kind": "header"}])
-    _run(search.search_global, b, "hello\n\tworld")
+    _run(search.search_global, b, "hello\n\tworld", humanize=False)
     assert b.fills()[0] == ("fill", GLOBAL_SEARCH_INPUT, "hello world")
 
 
@@ -247,7 +259,7 @@ def test_in_chat_search_opens_drawer_types_query_and_parses_results():
             {"sender": "Bob", "timestamp": "10:01", "snippet": "hello again"},
         ]
     )
-    res = _run(search.search_in_chat, b, "hello", "Alice")
+    res = _run(search.search_in_chat, b, "hello", "Alice", humanize=False)
     assert [r["type"] for r in res] == ["message", "message"]
     assert all(r["chat"] == "Alice" for r in res)
     assert res[0]["snippet"] == "hello" and res[0]["timestamp"] == "10:00"
@@ -351,7 +363,7 @@ def test_service_scoped_search_opens_chat_and_passes_verified_name(monkeypatch):
     svc = _bound_service()
     seen = {}
 
-    def fake_open(backend, name):
+    def fake_open(backend, name, humanize=None, sleeper=None):
         return {"opened": True, "verified": True, "chat": "Alice Verified"}
 
     def fake_in_chat(backend, query, chat_name=None, **kwargs):

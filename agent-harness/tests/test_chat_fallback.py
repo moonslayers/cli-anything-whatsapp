@@ -59,10 +59,16 @@ class FakeBackend:
             raise RuntimeError(self.fill_errors[selector])
         self.global_value = value
 
+    def type_text(self, value):
+        self.calls.append(("type_text", value))
+        self.global_value = (self.global_value or "") + value
+
     def click(self, selector):
         self.calls.append(("click", selector))
         if selector in self.click_errors:
             raise RuntimeError("no element")
+        if selector.startswith('[data-testid="chat-list-search') or selector.startswith('[data-testid="drawer-right"'):
+            return
         for r in self.global_rows:
             chat = r.get("chat")
             if chat and selector and chat in selector:

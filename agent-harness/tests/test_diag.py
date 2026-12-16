@@ -51,7 +51,7 @@ def test_swallowed_exception_logs_in_debug(monkeypatch, capsys):
 
     monkeypatch.setattr(cl, "open_chat", lambda *a, **k: None)
     try:
-        actions.send_message(B(), "chat", "hi", confirm=True)
+        actions.send_message(B(), "chat", "hi", confirm=True, humanize=False)
     except Exception:
         pass
     captured = capsys.readouterr()

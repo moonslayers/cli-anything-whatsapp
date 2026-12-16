@@ -431,7 +431,7 @@ def test_send_message_returns_verified_chat():
     b = make_backend(chats=[chat("Alice", "list-item-0")], current="Alice")
     # force open_chat to report a different verified name
     orig_open = chat_list.open_chat
-    chat_list.open_chat = lambda backend, name, exact=False: {"chat": "Alice Verified", "verified": True}
+    chat_list.open_chat = lambda backend, name, exact=False, humanize=None, sleeper=None: {"chat": "Alice Verified", "verified": True}
     try:
         res = send_message(b, "Alice", "hi", confirm=True)
     finally:

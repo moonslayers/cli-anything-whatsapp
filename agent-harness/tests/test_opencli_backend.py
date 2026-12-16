@@ -1142,7 +1142,7 @@ def test_send_with_confirm_invokes_mock_page_only():
     res = svc.send("Alice", "hello", confirm=True)
     assert res == {"sent": True, "chat": "Alice", "length": 5}
     kinds = [op[0] for op in fake.page_ops]
-    assert "fill" in kinds
+    assert "type" in kinds
     assert "keys" in kinds
     # runner was fake; still no real mutations beyond page eval/fill/keys
     assert fake.mutations == []
